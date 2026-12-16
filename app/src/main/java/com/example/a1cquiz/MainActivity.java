@@ -13,63 +13,77 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import java.util.List;
 
+// Главный экран: показ вопросов, выбор одного ответа и подсчёт баллов
 public class MainActivity extends AppCompatActivity {
 
-    private TextView Progress;
-    private TextView BestScore;
-    private TextView Question;
-    private RadioGroup Options;
+    private TextView tvProgress;
+    private TextView tvBestScore;
+    private TextView tvQuestion;
+    private RadioGroup rgOptions;
 
     private List<Question> questions;
     private ScoreStorage scoreStorage;
-    private int currentIndex = 0;
-    private int score = 0;
+    private int currentIndex = 0; // индекс текущего вопроса
+    private int score = 0;        // количество правильных ответов
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
-        Progress = findViewById(R.id.Progress);
-        BestScore = findViewById(R.id.BestScore);
-        Question = findViewById(R.id.Question);
-        Options = findViewById(R.id.Options);
+        // Привязка элементов интерфейса из activity_main.xml
+        tvProgress = findViewById(R.id.Progress);
+        tvBestScore = findViewById(R.id.BestScore);
+        tvQuestion = findViewById(R.id.Question);
+        rgOptions = findViewById(R.id.Options);
         Button btnNext = findViewById(R.id.btnNext);
 
         scoreStorage = new ScoreStorage(this);
         questions = QuestionBank.getShuffledQuestions();
 
-        BestScore.setText("Рекорд: " + scoreStorage.getBestScore() + " / " + questions.size());
+        // Защита на случай пустого банка вопросов
+        if (questions.isEmpty()) {
+            tvQuestion.setText("Вопросов пока нет");
+            btnNext.setEnabled(false);
+            return;
+        }
+
+        tvBestScore.setText("Рекорд: " + scoreStorage.getBestScore() + " / " + questions.size());
         showQuestion();
 
         btnNext.setOnClickListener(v -> checkAnswerAndGoNext());
     }
 
+    // Выводит текущий вопрос и создаёт RadioButton под каждый вариант ответа
     private void showQuestion() {
         Question question = questions.get(currentIndex);
 
-        Progress.setText("Вопрос " + (currentIndex + 1) + " из " + questions.size());
-        Question.setText(question.getText());
+        tvProgress.setText("Вопрос " + (currentIndex + 1) + " из " + questions.size());
+        tvQuestion.setText(question.getText());
 
-        Options.clearCheck();
-        Options.removeAllViews();
+        // Сбрасываем предыдущий выбор и старые кнопки
+        rgOptions.clearCheck();
+        rgOptions.removeAllViews();
 
         for (String optionText : question.getOptions()) {
             RadioButton rb = new RadioButton(this);
-            rb.setId(View.generateViewId());
+            rb.setId(View.generateViewId()); // уникальный ID нужен для RadioGroup
             rb.setText(optionText);
-            Options.addView(rb);
+            rgOptions.addView(rb);
         }
     }
 
+    // Проверяет выбор, начисляет балл и переходит дальше или к итогам
     private void checkAnswerAndGoNext() {
-        int checkedId = Options.getCheckedRadioButtonId();
+        int checkedId = rgOptions.getCheckedRadioButtonId();
+        // Валидация: не переходим дальше, пока не выбран ответ
         if (checkedId == -1) {
             Toast.makeText(this, "Выберите один из вариантов ответа", Toast.LENGTH_SHORT).show();
             return;
         }
 
-        int selectedIndex = Options.indexOfChild(findViewById(checkedId));
+        // Номер выбранной кнопки в группе совпадает с индексом в массиве options
+        int selectedIndex = rgOptions.indexOfChild(findViewById(checkedId));
         if (selectedIndex == questions.get(currentIndex).getCorrectIndex()) {
             score++;
         }
@@ -78,6 +92,7 @@ public class MainActivity extends AppCompatActivity {
         if (currentIndex < questions.size()) {
             showQuestion();
         } else {
+            // Сохраняем рекорд и открываем экран итогов
             scoreStorage.saveIfBest(score);
 
             Intent intent = new Intent(this, ResultActivity.class);
@@ -85,7 +100,7 @@ public class MainActivity extends AppCompatActivity {
             intent.putExtra(ResultActivity.TOTAL, questions.size());
             intent.putExtra(ResultActivity.BEST_SCORE, scoreStorage.getBestScore());
             startActivity(intent);
-            finish();
+            finish(); // закрываем экран, чтобы «Назад» не вернула к завершённому тесту
         }
     }
 }

@@ -7,6 +7,7 @@ import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
 
+// Экран итогов: отображает результат, лучший рекорд и кнопку повтора
 public class ResultActivity extends AppCompatActivity {
 
     public static final String SCORE = "score";
@@ -22,6 +23,7 @@ public class ResultActivity extends AppCompatActivity {
         TextView tvResultBest = findViewById(R.id.ResultBest);
         Button btnRestart = findViewById(R.id.btnRestart);
 
+        // Чтение данных, переданные из MainActivity
         Intent intent = getIntent();
         int score = intent.getIntExtra(SCORE, 0);
         int total = intent.getIntExtra(TOTAL, 0);
@@ -30,6 +32,7 @@ public class ResultActivity extends AppCompatActivity {
         tvResultScore.setText(score + " из " + total);
         tvResultBest.setText("Лучший результат: " + bestScore + " из " + total);
 
+        // Запуск новой викторины (вопросы перемешаются заново)
         btnRestart.setOnClickListener(v -> {
             startActivity(new Intent(this, MainActivity.class));
             finish();
